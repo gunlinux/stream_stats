@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     app_name: str = "FastAPI App"
     environment: str = "development"
     debug: bool = True
+    sentry_dsn: str = ""
 
     # API settings
     api_prefix: str = "/api/v1"
