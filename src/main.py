@@ -7,6 +7,7 @@ import sentry_sdk
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 from src.domain.exceptions import MessageNotFoundError
 from src.infrastructure.config import settings
@@ -16,7 +17,16 @@ from src.interfaces.routes import health, messages
 logger = logging.getLogger(__name__)
 
 if settings.sentry_dsn:
-    sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment)
+    sentry_sdk.init(
+        dsn=settings.sentry_dsn,
+        environment=settings.environment,
+        integrations=[
+            LoggingIntegration(
+                level=logging.INFO,
+                event_level=logging.WARNING,
+            ),
+        ],
+    )
 
 
 @asynccontextmanager
