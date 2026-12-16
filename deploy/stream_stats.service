@@ -1,0 +1,23 @@
+[Unit]
+Description=stream_stats API (gunlinuxloki/stream_stats)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+User=loki
+Group=loki
+
+ExecStartPre=-/usr/bin/docker rm -f stream_stats
+ExecStartPre=/usr/bin/docker pull gunlinuxloki/stream_stats:@IMAGE_TAG@
+ExecStart=/usr/bin/docker run --rm --name stream_stats \
+  --network host \
+  --env-file /home/loki/projects/stream_stats/.env \
+  gunlinuxloki/stream_stats:@IMAGE_TAG@
+ExecStop=/usr/bin/docker stop stream_stats
+Restart=on-failure
+RestartSec=3
+SyslogIdentifier=stream_stats
+
+[Install]
+WantedBy=multi-user.target
