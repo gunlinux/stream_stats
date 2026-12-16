@@ -12,6 +12,7 @@ from sentry_sdk.integrations.logging import LoggingIntegration
 from src.domain.exceptions import MessageNotFoundError
 from src.infrastructure.config import settings
 from src.infrastructure.database import db_manager
+from src.infrastructure.performance import PerformanceMiddleware
 from src.interfaces.routes import health, messages
 
 logger = logging.getLogger(__name__)
@@ -71,6 +72,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+if settings.sentry_dsn:
+    app.add_middleware(PerformanceMiddleware)
 
 
 # Map domain errors to HTTP responses (handlers raise domain errors, not HTTP)

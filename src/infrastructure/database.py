@@ -3,11 +3,13 @@ import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import cast
 
 import asyncpg
 from yoyo import get_backend, read_migrations
 
 from src.infrastructure.config import settings
+from src.infrastructure.performance import TimedConnection
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +48,10 @@ class DatabaseManager:
         """Context manager for an asyncpg connection."""
         pool = await self._get_pool()
         async with pool.acquire() as conn:
-            yield conn
+            if settings.sentry_dsn:
+                yield cast(asyncpg.Connection, TimedConnection(conn))
+            else:
+                yield conn
 
     async def wait_for_database(self, max_retries: int = 30, delay: int = 2) -> None:
         """Wait for the database to be ready."""

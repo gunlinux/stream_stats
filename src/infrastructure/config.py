@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     debug: bool = True
     sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = 1.0
 
     # API settings
     api_prefix: str = "/api/v1"
