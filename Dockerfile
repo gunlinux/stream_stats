@@ -1,32 +1,27 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.13-slim AS builder
+FROM rust:1-slim AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
-
-ENV UV_PYTHON_DOWNLOADS=never \
-    UV_LINK_MODE=copy
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends pkg-config ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-
-COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --frozen --no-dev --no-install-project
-
+COPY Cargo.toml Cargo.lock ./
 COPY src ./src
-COPY resources ./resources
-COPY yoyo.ini env.example ./
+RUN cargo build --release --locked
 
-FROM python:3.13-slim AS runtime
+FROM debian:bookworm-slim AS runtime
 
-ENV PYTHONUNBUFFERED=1 \
-    PATH="/app/.venv/bin:$PATH"
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+COPY --from=builder /app/target/release/stream-stats /usr/local/bin/stream-stats
 
-COPY --from=builder /app/.venv /app/.venv
-COPY --from=builder /app/src /app/src
-COPY --from=builder /app/resources /app/resources
-COPY --from=builder /app/yoyo.ini /app/env.example ./
-
+ENV HOST=127.0.0.1 \
+    PORT=8001
 EXPOSE 8001
-CMD ["uvicorn", "src.main:app", "--host", "127.0.0.1", "--port", "8001"]
+
+CMD ["stream-stats"]

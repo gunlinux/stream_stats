@@ -12,30 +12,36 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: stream_stats_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/stream_stats_test
     steps:
       - uses: actions/checkout@v4
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          enable-cache: true
-          python-version: "3.13"
+          components: rustfmt, clippy
 
-      - name: Install PostgreSQL
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql
-          echo "$(dirname "$(find /usr/lib/postgresql -name pg_ctl | head -1)")" >> "$GITHUB_PATH"
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Install dependencies
-        run: uv sync --dev
+      - name: Format
+        run: cargo fmt --check
 
-      - name: Lint
-        run: |
-          uv run ruff check .
-          uv run flake8 src/ test/
-
-      - name: Type check
-        run: uv run mypy src
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
 
       - name: Tests
-        run: uv run pytest -q
+        run: cargo test --locked
